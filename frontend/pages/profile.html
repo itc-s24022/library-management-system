@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>プロフィール設定 - 書籍管理システム</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>📚 書籍管理システム</h1>
+        <nav>
+            <a href="../index.html">ホーム</a>
+            <a href="books.html">書籍一覧</a>
+            <a href="history.html">貸出履歴</a>
+            <span id="user-nav"></span>
+        </nav>
+    </header>
+
+    <main>
+        <div class="page-header">
+            <h2>⚙️ プロフィール設定</h2>
+        </div>
+
+        <div class="profile-container">
+            <div class="profile-card">
+                <h3>ユーザー情報</h3>
+                <div class="profile-info">
+                    <div class="info-row">
+                        <label>メールアドレス:</label>
+                        <span id="user-email">読み込み中...</span>
+                    </div>
+                    <div class="info-row">
+                        <label>現在の名前:</label>
+                        <span id="user-name">読み込み中...</span>
+                    </div>
+                    <div class="info-row">
+                        <label>権限:</label>
+                        <span id="user-role">読み込み中...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="profile-card">
+                <h3>名前を変更</h3>
+                <form id="nameChangeForm">
+                    <div class="form-group">
+                        <label for="new-name">新しい名前</label>
+                        <input
+                                type="text"
+                                id="new-name"
+                                name="name"
+                                required
+                                placeholder="新しい名前を入力"
+                                autocomplete="name"
+                        >
+                    </div>
+                    <div id="name-error" class="error-message"></div>
+                    <div id="name-success" class="success-message"></div>
+                    <button type="submit" class="btn btn-primary">名前を変更</button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2024 Library Management System</p>
+    </footer>
+</div>
+
+<script type="module">
+    import { getCurrentUser, updateUserName, logout } from '../js/api.js';
+
+    let currentUser = null;
+
+    async function init() {
+        currentUser = await getCurrentUser();
+
+        if (!currentUser) {
+            window.location.href = 'login.html';
+            return;
+        }
+
+        updateNav();
+        displayUserInfo();
+    }
+
+    function updateNav() {
+        const userNav = document.getElementById('user-nav');
+        userNav.innerHTML = `
+                ${currentUser.isAdmin ? '<a href="admin.html">管理画面</a>' : ''}
+                <a href="profile.html" class="active">設定</a>
+                <span class="user-info">👤 ${currentUser.name}</span>
+                <button id="logout-btn" class="btn btn-small">ログアウト</button>
+            `;
+        document.getElementById('logout-btn').addEventListener('click', handleLogout);
+    }
+
+    async function handleLogout() {
+        try {
+            await logout();
+            window.location.href = 'login.html';
+        } catch (error) {
+            alert('ログアウトに失敗しました');
+        }
+    }
+
+    function displayUserInfo() {
+        document.getElementById('user-email').textContent = currentUser.email;
+        document.getElementById('user-name').textContent = currentUser.name;
+        document.getElementById('user-role').textContent = currentUser.isAdmin ? '管理者' : '一般ユーザー';
+    }
+
+    // 名前変更フォーム
+    const nameChangeForm = document.getElementById('nameChangeForm');
+    const nameError = document.getElementById('name-error');
+    const nameSuccess = document.getElementById('name-success');
+
+    nameChangeForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        nameError.textContent = '';
+        nameSuccess.textContent = '';
+
+        const formData = new FormData(nameChangeForm);
+        const name = formData.get('name');
+
+        if (!name || name.trim() === '') {
+            nameError.textContent = '名前を入力してください';
+            return;
+        }
+
+        if (name === currentUser.name) {
+            nameError.textContent = '現在の名前と同じです';
+            return;
+        }
+
+        try {
+            const result = await updateUserName(name);
+            nameSuccess.textContent = result.message || '名前を変更しました';
+
+            // ユーザー情報を更新
+            currentUser.name = result.name;
+            displayUserInfo();
+            updateNav();
+
+            // フォームをリセット
+            nameChangeForm.reset();
+
+            // 3秒後に書籍一覧ページへリダイレクト
+            setTimeout(() => {
+                window.location.href = 'books.html';
+            }, 2000);
+        } catch (error) {
+            nameError.textContent = error.message;
+        }
+    });
+
+    init();
+</script>
+</body>
+</html>

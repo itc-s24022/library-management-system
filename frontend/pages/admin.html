@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理画面 - 書籍管理システム</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>📚 書籍管理システム</h1>
+        <nav>
+            <a href="../index.html">ホーム</a>
+            <a href="books.html">書籍一覧</a>
+            <a href="history.html">貸出履歴</a>
+            <a href="admin.html" class="active">管理画面</a>
+            <span id="user-nav"></span>
+        </nav>
+    </header>
+
+    <main>
+        <div class="page-header">
+            <h2>⚙️ 管理画面</h2>
+        </div>
+
+        <div class="admin-tabs">
+            <button class="admin-tab active" data-tab="books">書籍管理</button>
+            <button class="admin-tab" data-tab="authors">著者管理</button>
+            <button class="admin-tab" data-tab="publishers">出版社管理</button>
+        </div>
+
+        <!-- 書籍管理 -->
+        <div id="books-tab" class="admin-panel active">
+            <div class="panel-header">
+                <h3>書籍管理</h3>
+                <button class="btn btn-primary" onclick="showBookForm()">+ 新規登録</button>
+            </div>
+            <div id="book-form-container" class="form-container" style="display: none;">
+                <form id="bookForm">
+                    <input type="hidden" id="book-mode" value="create">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="book-isbn">ISBN13 *</label>
+                            <input type="number" id="book-isbn" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="book-title">書籍名 *</label>
+                            <input type="text" id="book-title" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="book-author">著者 *</label>
+                            <div class="search-input-group">
+                                <input type="text" id="book-author-search" placeholder="著者名で検索...">
+                                <select id="book-author" required>
+                                    <option value="">-- 選択してください --</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="book-publisher">出版社 *</label>
+                            <div class="search-input-group">
+                                <input type="text" id="book-publisher-search" placeholder="出版社名で検索...">
+                                <select id="book-publisher" required>
+                                    <option value="">-- 選択してください --</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="book-year">出版年 *</label>
+                            <input type="number" id="book-year" min="1900" max="2100" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="book-month">出版月 *</label>
+                            <input type="number" id="book-month" min="1" max="12" required>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">保存</button>
+                        <button type="button" class="btn btn-secondary" onclick="hideBookForm()">キャンセル</button>
+                    </div>
+                </form>
+            </div>
+            <div id="books-list" class="data-list"></div>
+        </div>
+
+        <!-- 著者管理 -->
+        <div id="authors-tab" class="admin-panel">
+            <div class="panel-header">
+                <h3>著者管理</h3>
+                <button class="btn btn-primary" onclick="showAuthorForm()">+ 新規登録</button>
+            </div>
+            <div id="author-form-container" class="form-container" style="display: none;">
+                <form id="authorForm">
+                    <input type="hidden" id="author-id">
+                    <input type="hidden" id="author-mode" value="create">
+                    <div class="form-group">
+                        <label for="author-name">著者名 *</label>
+                        <input type="text" id="author-name" required>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">保存</button>
+                        <button type="button" class="btn btn-secondary" onclick="hideAuthorForm()">キャンセル</button>
+                    </div>
+                </form>
+            </div>
+            <div id="authors-list" class="data-list"></div>
+        </div>
+
+        <!-- 出版社管理 -->
+        <div id="publishers-tab" class="admin-panel">
+            <div class="panel-header">
+                <h3>出版社管理</h3>
+                <button class="btn btn-primary" onclick="showPublisherForm()">+ 新規登録</button>
+            </div>
+            <div id="publisher-form-container" class="form-container" style="display: none;">
+                <form id="publisherForm">
+                    <input type="hidden" id="publisher-id">
+                    <input type="hidden" id="publisher-mode" value="create">
+                    <div class="form-group">
+                        <label for="publisher-name">出版社名 *</label>
+                        <input type="text" id="publisher-name" required>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">保存</button>
+                        <button type="button" class="btn btn-secondary" onclick="hidePublisherForm()">キャンセル</button>
+                    </div>
+                </form>
+            </div>
+            <div id="publishers-list" class="data-list"></div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2024 Library Management System</p>
+    </footer>
+</div>
+
+<script type="module" src="../js/admin.js"></script>
+</body>
+</html>

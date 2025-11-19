@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>貸出履歴 - 書籍管理システム</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>📚 書籍管理システム</h1>
+        <nav>
+            <a href="../index.html">ホーム</a>
+            <a href="books.html">書籍一覧</a>
+            <a href="history.html" class="active">貸出履歴</a>
+            <span id="user-nav"></span>
+        </nav>
+    </header>
+
+    <main>
+        <div class="page-header">
+            <h2>📝 貸出履歴</h2>
+        </div>
+
+        <div id="loading" class="loading">読み込み中...</div>
+        <div id="error" class="error-message"></div>
+
+        <div id="history-container" class="history-list"></div>
+    </main>
+
+    <footer>
+        <p>&copy; 2024 Library Management System</p>
+    </footer>
+</div>
+
+<script type="module">
+    import { API_BASE_URL, fetchWithAuth } from '../js/api.js';
+
+    let currentUser = null;
+
+    async function checkAuth() {
+        try {
+            const response = await fetchWithAuth(`${API_BASE_URL}/me`);
+            if (response.ok) {
+                const data = await response.json();
+                currentUser = data.user;
+                updateNav();
+                loadHistory();
+            } else {
+                window.location.href = 'login.html';
+            }
+        } catch (error) {
+            console.error('認証確認エラー:', error);
+            window.location.href = 'login.html';
+        }
+    }
+
+    function updateNav() {
+        const userNav = document.getElementById('user-nav');
+        if (currentUser) {
+            userNav.innerHTML = `
+            <a href="profile.html">設定</a>
+            <span class="user-info">👤 ${currentUser.name}</span>
+            ${currentUser.isAdmin ? '<a href="admin.html">管理画面</a>' : ''}
+            <button id="logout-btn" class="btn btn-small">ログアウト</button>
+        `;
+            document.getElementById('logout-btn').addEventListener('click', logout);
+        }
+    }
+
+    async function logout() {
+        try {
+            await fetchWithAuth(`${API_BASE_URL}/user/logout`, { method: 'POST' });
+            window.location.href = 'login.html';
+        } catch (error) {
+            console.error('ログアウトエラー:', error);
+        }
+    }
+
+    async function loadHistory() {
+        const loading = document.getElementById('loading');
+        const error = document.getElementById('error');
+        const container = document.getElementById('history-container');
+
+        try {
+            loading.style.display = 'block';
+            error.textContent = '';
+
+            const response = await fetchWithAuth(`${API_BASE_URL}/user/history`);
+            if (!response.ok) throw new Error('履歴の取得に失敗しました');
+
+            const data = await response.json();
+            displayHistory(data.history);
+        } catch (err) {
+            error.textContent = err.message;
+        } finally {
+            loading.style.display = 'none';
+        }
+    }
+
+    function displayHistory(history) {
+        const container = document.getElementById('history-container');
+
+        if (history.length === 0) {
+            container.innerHTML = '<p class="empty-message">貸出履歴がありません</p>';
+            return;
+        }
+
+        container.innerHTML = history.map(record => `
+                <div class="history-card ${record.returned_date ? 'returned' : 'active'}">
+                    <div class="history-header">
+                        <h3>${record.book.name}</h3>
+                        <span class="status-badge ${record.returned_date ? 'status-returned' : 'status-active'}">
+                            ${record.returned_date ? '返却済み' : '貸出中'}
+                        </span>
+                    </div>
+                    <div class="history-details">
+                        <p><strong>ISBN:</strong> ${record.book.isbn}</p>
+                        <p><strong>貸出日:</strong> ${formatDate(record.checkout_date)}</p>
+                        <p><strong>返却期限:</strong> ${formatDate(record.due_date)}</p>
+                        ${record.returned_date ?
+            `<p><strong>返却日:</strong> ${formatDate(record.returned_date)}</p>` :
+            `<button class="btn btn-primary btn-small" onclick="returnBook('${record.id}')">返却する</button>`
+        }
+                    </div>
+                </div>
+            `).join('');
+    }
+
+    window.returnBook = async function(rentalId) {
+        if (!confirm('この書籍を返却しますか？')) return;
+
+        try {
+            const response = await fetchWithAuth(`${API_BASE_URL}/book/return`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: rentalId })
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.message);
+            }
+
+            alert('返却が完了しました');
+            loadHistory();
+        } catch (error) {
+            alert('返却に失敗しました: ' + error.message);
+        }
+    };
+
+    function formatDate(dateString) {
+        const date = new Date(dateString);
+        return date.toLocaleDateString('ja-JP', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    }
+
+    checkAuth();
+</script>
+</body>
+</html>
