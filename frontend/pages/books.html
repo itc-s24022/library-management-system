@@ -22,6 +22,24 @@
             <h2>📖 書籍一覧</h2>
         </div>
 
+        <!-- 検索フォーム -->
+        <div class="search-container">
+            <form id="searchForm" class="search-form">
+                <input
+                        type="text"
+                        id="search-keyword"
+                        name="keyword"
+                        placeholder="書籍名、著者名、出版社名で検索..."
+                        autocomplete="off"
+                >
+                <button type="submit" class="btn btn-primary">🔍 検索</button>
+                <button type="button" id="clear-search" class="btn btn-secondary" style="display: none;">
+                    ✕ クリア
+                </button>
+            </form>
+            <div id="search-info" class="search-info"></div>
+        </div>
+
         <div id="loading" class="loading">読み込み中...</div>
         <div id="error" class="error-message"></div>
 

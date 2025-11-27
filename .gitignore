@@ -312,4 +312,10 @@ dist
 !.idea/codeStyles
 !.idea/runConfigurations
 
+backend/.env
+
+node_modules
+
+
+
 # End of https://www.toptal.com/developers/gitignore/api/intellij,webstorm+all,node

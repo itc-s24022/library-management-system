@@ -100,6 +100,22 @@ export async function updateUserName(name) {
 }
 
 /**
+ * 書籍を検索
+ */
+export async function searchBooks(keyword, page = 1) {
+    const url = `${API_BASE_URL}/book/search?keyword=${encodeURIComponent(keyword)}&page=${page}`;
+
+    const response = await fetchWithAuth(url);
+
+    if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || '書籍検索に失敗しました');
+    }
+
+    return response.json();
+}
+
+/**
  * 書籍一覧を取得
  */
 export async function getBooks(page = 1) {

@@ -81,50 +81,148 @@ function setupForms() {
 function setupSearchInputs() {
     const authorSearch = document.getElementById('book-author-search');
     const publisherSearch = document.getElementById('book-publisher-search');
+    const authorSuggestions = document.getElementById('author-suggestions');
+    const publisherSuggestions = document.getElementById('publisher-suggestions');
 
     let authorTimeout;
     authorSearch.addEventListener('input', (e) => {
         clearTimeout(authorTimeout);
-        authorTimeout = setTimeout(() => {
-            if (e.target.value.length >= 1) {
-                searchAndPopulateAuthors(e.target.value);
-            }
-        }, 300);
+        const keyword = e.target.value.trim();
+
+        if (keyword.length >= 1) {
+            authorTimeout = setTimeout(() => {
+                searchAndShowAuthors(keyword);
+            }, 300);
+        } else {
+            authorSuggestions.classList.remove('active');
+        }
     });
 
     let publisherTimeout;
     publisherSearch.addEventListener('input', (e) => {
         clearTimeout(publisherTimeout);
-        publisherTimeout = setTimeout(() => {
-            if (e.target.value.length >= 1) {
-                searchAndPopulatePublishers(e.target.value);
-            }
-        }, 300);
+        const keyword = e.target.value.trim();
+
+        if (keyword.length >= 1) {
+            publisherTimeout = setTimeout(() => {
+                searchAndShowPublishers(keyword);
+            }, 300);
+        } else {
+            publisherSuggestions.classList.remove('active');
+        }
+    });
+
+    // クリック外しで閉じる
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.search-select-group')) {
+            authorSuggestions.classList.remove('active');
+            publisherSuggestions.classList.remove('active');
+        }
     });
 }
 
-// 著者を検索してセレクトボックスに追加
-async function searchAndPopulateAuthors(keyword) {
+// 著者を検索して表示
+async function searchAndShowAuthors(keyword) {
+    const suggestions = document.getElementById('author-suggestions');
+
     try {
         const data = await searchAuthors(keyword);
-        const select = document.getElementById('book-author');
-        select.innerHTML = '<option value="">-- 選択してください --</option>' +
-            data.authors.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+
+        if (data.authors.length === 0) {
+            suggestions.innerHTML = '<div class="suggestion-item no-results">著者が見つかりません</div>';
+        } else {
+            suggestions.innerHTML = data.authors.map(author => `
+                <div class="suggestion-item" data-id="${author.id}" data-name="${escapeHtml(author.name)}">
+                    ${escapeHtml(author.name)}
+                </div>
+            `).join('');
+
+            // クリックイベントを追加
+            suggestions.querySelectorAll('.suggestion-item:not(.no-results)').forEach(item => {
+                item.addEventListener('click', () => {
+                    selectAuthor(item.dataset.id, item.dataset.name);
+                });
+            });
+        }
+
+        suggestions.classList.add('active');
     } catch (error) {
         console.error('著者検索エラー:', error);
+        suggestions.innerHTML = '<div class="suggestion-item no-results">検索エラー</div>';
+        suggestions.classList.add('active');
     }
 }
 
-// 出版社を検索してセレクトボックスに追加
-async function searchAndPopulatePublishers(keyword) {
+// 出版社を検索して表示
+async function searchAndShowPublishers(keyword) {
+    const suggestions = document.getElementById('publisher-suggestions');
+
     try {
         const data = await searchPublishers(keyword);
-        const select = document.getElementById('book-publisher');
-        select.innerHTML = '<option value="">-- 選択してください --</option>' +
-            data.publishers.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+
+        if (data.publishers.length === 0) {
+            suggestions.innerHTML = '<div class="suggestion-item no-results">出版社が見つかりません</div>';
+        } else {
+            suggestions.innerHTML = data.publishers.map(publisher => `
+                <div class="suggestion-item" data-id="${publisher.id}" data-name="${escapeHtml(publisher.name)}">
+                    ${escapeHtml(publisher.name)}
+                </div>
+            `).join('');
+
+            // クリックイベントを追加
+            suggestions.querySelectorAll('.suggestion-item:not(.no-results)').forEach(item => {
+                item.addEventListener('click', () => {
+                    selectPublisher(item.dataset.id, item.dataset.name);
+                });
+            });
+        }
+
+        suggestions.classList.add('active');
     } catch (error) {
         console.error('出版社検索エラー:', error);
+        suggestions.innerHTML = '<div class="suggestion-item no-results">検索エラー</div>';
+        suggestions.classList.add('active');
     }
+}
+
+// 著者を選択
+function selectAuthor(id, name) {
+    document.getElementById('book-author').value = id;
+    document.getElementById('book-author-search').value = '';
+    document.getElementById('author-suggestions').classList.remove('active');
+
+    const selectedDiv = document.getElementById('selected-author');
+    selectedDiv.innerHTML = `
+        <span class="name">✓ ${name}</span>
+        <button type="button" class="remove-btn" onclick="clearAuthor()">×</button>
+    `;
+    selectedDiv.classList.add('active');
+}
+
+// 出版社を選択
+function selectPublisher(id, name) {
+    document.getElementById('book-publisher').value = id;
+    document.getElementById('book-publisher-search').value = '';
+    document.getElementById('publisher-suggestions').classList.remove('active');
+
+    const selectedDiv = document.getElementById('selected-publisher');
+    selectedDiv.innerHTML = `
+        <span class="name">✓ ${name}</span>
+        <button type="button" class="remove-btn" onclick="clearPublisher()">×</button>
+    `;
+    selectedDiv.classList.add('active');
+}
+
+// 著者選択をクリア
+window.clearAuthor = function() {
+    document.getElementById('book-author').value = '';
+    document.getElementById('selected-author').classList.remove('active');
+}
+
+// 出版社選択をクリア
+window.clearPublisher = function() {
+    document.getElementById('book-publisher').value = '';
+    document.getElementById('selected-publisher').classList.remove('active');
 }
 
 // ========== 著者管理 ==========
@@ -343,13 +441,26 @@ async function loadBooksForAdmin() {
 
 function displayBooksForAdmin(books) {
     const container = document.getElementById('books-list');
+
+    if (books.length === 0) {
+        container.innerHTML = '<p class="empty-message">書籍が登録されていません</p>';
+        return;
+    }
+
     container.innerHTML = books.map(book => `
         <div class="data-item">
             <div class="data-item-info">
                 <h4>${escapeHtml(book.title)}</h4>
-                <p>ISBN: ${book.isbn} | 著者: ${escapeHtml(book.author.name)} | ${book.publication_year_month}</p>
+                <p>
+                    <strong>ISBN:</strong> ${book.isbn} | 
+                    <strong>著者:</strong> ${escapeHtml(book.author.name)} | 
+                    <strong>出版:</strong> ${book.publication_year_month}
+                </p>
             </div>
             <div class="data-item-actions">
+                <button class="btn btn-small btn-secondary" onclick="editBook(${book.isbn}, '${escapeHtml(book.title)}')">
+                    編集
+                </button>
                 <button class="btn btn-small btn-danger" onclick="deleteBook(${book.isbn})">
                     削除
                 </button>
@@ -358,6 +469,50 @@ function displayBooksForAdmin(books) {
     `).join('');
 }
 
+// 書籍編集機能を追加
+window.editBook = async function(isbn, title) {
+    try {
+        // 書籍詳細を取得
+        const response = await fetchWithAuth(`${API_BASE_URL}/book/detail/${isbn}`);
+        if (!response.ok) throw new Error('書籍情報の取得に失敗しました');
+
+        const book = await response.json();
+
+        // フォームに値を設定
+        document.getElementById('book-mode').value = 'update';
+        document.getElementById('book-isbn').value = book.isbn;
+        document.getElementById('book-isbn').disabled = true; // ISBNは編集不可
+        document.getElementById('book-title').value = book.title;
+
+        // 出版年月を分割
+        const [year, month] = book.publication_year_month.split('-');
+        document.getElementById('book-year').value = year;
+        document.getElementById('book-month').value = parseInt(month);
+
+        // 著者を設定（APIから著者IDを取得する必要がある）
+        // ここでは著者名から検索して設定
+        const authorData = await searchAuthors(book.author.name);
+        if (authorData.authors.length > 0) {
+            const author = authorData.authors[0];
+            selectAuthor(author.id, author.name);
+        }
+
+        // 出版社を設定
+        const publisherData = await searchPublishers(book.publisher.name);
+        if (publisherData.publishers.length > 0) {
+            const publisher = publisherData.publishers[0];
+            selectPublisher(publisher.id, publisher.name);
+        }
+
+        document.getElementById('book-form-container').style.display = 'block';
+
+        // フォームまでスクロール
+        document.getElementById('book-form-container').scrollIntoView({ behavior: 'smooth' });
+    } catch (error) {
+        alert('書籍情報の取得に失敗しました: ' + error.message);
+    }
+};
+
 window.showBookForm = function() {
     document.getElementById('book-mode').value = 'create';
     document.getElementById('book-isbn').value = '';
@@ -365,8 +520,12 @@ window.showBookForm = function() {
     document.getElementById('book-title').value = '';
     document.getElementById('book-author').value = '';
     document.getElementById('book-publisher').value = '';
+    document.getElementById('book-author-search').value = '';
+    document.getElementById('book-publisher-search').value = '';
     document.getElementById('book-year').value = '';
     document.getElementById('book-month').value = '';
+    document.getElementById('selected-author').classList.remove('active');
+    document.getElementById('selected-publisher').classList.remove('active');
     document.getElementById('book-form-container').style.display = 'block';
 };
 

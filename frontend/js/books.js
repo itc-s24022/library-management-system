@@ -1,14 +1,16 @@
-import { getCurrentUser, getBooks, getBookDetail, rentalBook, logout } from './api.js';
+import { getCurrentUser, getBooks, getBookDetail, rentalBook, logout, searchBooks } from './api.js';
 
 let currentUser = null;
 let currentPage = 1;
 let maxPage = 1;
+let currentKeyword = '';
 
 // ページ読み込み時の初期化
 async function init() {
     currentUser = await getCurrentUser();
     updateNav();
     loadBooks(currentPage);
+    setupSearch();
 }
 
 // ナビゲーションを更新
